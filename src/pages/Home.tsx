@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api, type ParsedItem } from '../api'
 
 const input = 'w-full rounded-lg border border-stone-300 bg-white px-3 py-2'
@@ -8,13 +8,49 @@ export default function Home() {
   const [title, setTitle] = useState('')
   const [bankInfo, setBankInfo] = useState('')
   const [passphrase, setPassphrase] = useState('')
-  const [image, setImage] = useState<File | null>(null)
+  const [image, setImage] = useState<File | string | null>(null)
+  const [urlText, setUrlText] = useState('')
+  const [dragging, setDragging] = useState(false)
+  const [failedSrc, setFailedSrc] = useState('')
   const [items, setItems] = useState<ParsedItem[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [links, setLinks] = useState<{ order: string; admin: string } | null>(null)
 
   const base = `${location.origin}${location.pathname}#`
+
+  function pickFile(file: File | null | undefined) {
+    if (!file) return
+    if (!file.type.startsWith('image/')) return setError('請選擇圖片檔（jpg、png 等）')
+    setError('')
+    setImage(file)
+    setUrlText('')
+    setItems(null)
+  }
+
+  function onUrlChange(v: string) {
+    setUrlText(v)
+    setItems(null)
+    const t = v.trim()
+    setImage(/^https?:\/\/\S+$/i.test(t) ? t : null)
+  }
+
+  // 預覽圖：檔案用 object URL，網址直接用（object URL 隨頁面關閉釋放）
+  const preview = useMemo(() => (typeof image === 'string' ? image : image ? URL.createObjectURL(image) : ''), [image])
+  const previewFailed = failedSrc === preview
+
+  // 直接 Ctrl+V / ⌘+V 貼上截圖
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const f = Array.from(e.clipboardData?.files ?? []).find((x) => x.type.startsWith('image/'))
+      if (f) {
+        e.preventDefault()
+        pickFile(f)
+      }
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [])
 
   async function parse() {
     if (!image) return
@@ -66,6 +102,48 @@ export default function Home() {
         目前是「試用版」：資料只存在這個瀏覽器，菜單辨識也是固定的範例品項，用來確認流程。
       </p>
 
+      <section className="space-y-2">
+        <h2 className="font-bold">① 選擇菜單圖片</h2>
+        <label
+          className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-8 text-center ${
+            dragging ? 'border-amber-600 bg-amber-50' : 'border-stone-300 bg-white hover:border-amber-500'
+          }`}
+          onDragOver={(e) => {
+            e.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault()
+            setDragging(false)
+            pickFile(e.dataTransfer.files[0])
+          }}
+        >
+          <span className="text-3xl">📷</span>
+          <span className="font-medium">點這裡選擇圖片，或把圖片拖進來</span>
+          <span className="text-sm text-stone-500">也可以直接按 Ctrl+V（Mac：⌘+V）貼上截圖</span>
+          <input type="file" accept="image/*" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-sm text-stone-600">或貼上圖片網址</span>
+          <input
+            className={input}
+            type="url"
+            inputMode="url"
+            value={urlText}
+            onChange={(e) => onUrlChange(e.target.value)}
+            placeholder="https://example.com/menu.jpg"
+          />
+        </label>
+        {urlText.trim() && typeof image !== 'string' && <p className="text-sm text-red-600">網址要以 http:// 或 https:// 開頭。</p>}
+        {preview && (
+          <div className="space-y-1">
+            <img src={preview} alt="菜單預覽" className="max-h-80 rounded-lg border" onError={() => setFailedSrc(preview)} />
+            {previewFailed && <p className="text-sm text-red-600">這個圖片網址無法顯示，請確認網址是圖片本身的連結。</p>}
+          </div>
+        )}
+      </section>
+
       <label className="block space-y-1">
         <span className="text-sm font-medium">菜單標題</span>
         <input className={input} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="例：12/8 巷口便當" />
@@ -78,20 +156,6 @@ export default function Home() {
         <span className="text-sm font-medium">銀行轉帳資訊（選填）</span>
         <input className={input} value={bankInfo} onChange={(e) => setBankInfo(e.target.value)} placeholder="例：000 銀行 1234-5678-9012" />
       </label>
-      <label className="block space-y-1">
-        <span className="text-sm font-medium">菜單圖片</span>
-        <input
-          type="file"
-          accept="image/*"
-          onChange={(e) => {
-            setImage(e.target.files?.[0] ?? null)
-            setItems(null)
-          }}
-        />
-      </label>
-
-      {image && <img src={URL.createObjectURL(image)} alt="菜單預覽" className="max-h-80 rounded-lg border" />}
-
       {!items && (
         <button className={btn} disabled={!image || busy} onClick={parse}>
           {busy ? '辨識中…' : '辨識菜單'}

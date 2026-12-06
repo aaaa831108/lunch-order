@@ -51,7 +51,7 @@ export const mockApi: LunchApi = {
     const menu = {
       id: uid(),
       title,
-      imageUrl: await toDataUrl(image),
+      imageUrl: typeof image === 'string' ? image : await toDataUrl(image),
       bankInfo,
       status: 'open' as const,
       createdAt: new Date().toISOString(),

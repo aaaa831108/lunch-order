@@ -66,8 +66,8 @@ export default function OrderPage() {
       <img src={menu.imageUrl} alt="菜單" className="w-full rounded-lg border" />
 
       <label className="block space-y-1">
-        <span className="text-sm font-medium">訂購人（請填你的名字）</span>
-        <input className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2" value={name} onChange={(e) => setName(e.target.value)} />
+        <span className="text-sm font-medium">訂購人</span>
+        <input className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2" value={name} onChange={(e) => setName(e.target.value)} placeholder="請輸入你的名字" />
       </label>
 
       <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
