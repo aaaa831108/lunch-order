@@ -17,7 +17,6 @@ const load = (): Db => {
 }
 const save = (db: Db) => localStorage.setItem(KEY, JSON.stringify(db))
 const uid = () => crypto.randomUUID()
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** 縮圖後轉 data URL，避免塞爆 localStorage。 */
 async function toDataUrl(file: File, maxSide = 1400): Promise<string> {
@@ -33,17 +32,8 @@ async function toDataUrl(file: File, maxSide = 1400): Promise<string> {
 const stripToken = ({ adminToken: _t, ...menu }: Menu & { adminToken: string }): Menu => menu
 
 export const mockApi: LunchApi = {
-  async parseMenu() {
-    // 假辨識：回傳固定範例，只用來走通流程。正式版會真的讀圖。
-    await wait(1200)
-    return [
-      { name: '雞腿便當', price: 100 },
-      { name: '排骨便當', price: 90 },
-      { name: '控肉飯', price: 70 },
-      { name: '陽春麵', price: 50 },
-      { name: '貢丸湯', price: 30 },
-    ]
-  },
+  // 辨識程式（含 Claude SDK）按下「辨識菜單」時才載入，同事開點餐頁不必下載
+  parseMenu: async (image, apiKey) => (await import('../ai/recognize')).recognizeMenu(image, apiKey),
 
   async createMenu({ title, image, bankInfo, items }) {
     const db = load()

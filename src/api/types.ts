@@ -53,8 +53,8 @@ export interface OrderInput {
 
 /** 資料存取介面：目前由 mock.ts 實作，之後換成 Supabase 實作即可。 */
 export interface LunchApi {
-  /** 辨識菜單圖片。正式版由 Supabase Edge Function 呼叫 Claude。 */
-  parseMenu(image: File | string, passphrase: string): Promise<ParsedItem[]>
+  /** 辨識菜單圖片：在瀏覽器直接呼叫 Claude，apiKey 由使用者提供。 */
+  parseMenu(image: File | string, apiKey: string): Promise<ParsedItem[]>
   createMenu(input: NewMenuInput): Promise<{ menu: Menu; adminToken: string }>
   getMenu(id: string): Promise<Menu | null>
   listOrders(menuId: string): Promise<Order[]>

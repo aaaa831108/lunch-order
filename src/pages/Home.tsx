@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { api, type ParsedItem } from '../api'
 
 const input = 'w-full rounded-lg border border-stone-300 bg-white px-3 py-2'
+const KEY_STORAGE = 'lunch-order-anthropic-key'
 const btn = 'rounded-lg bg-amber-600 px-4 py-2 font-medium text-white hover:bg-amber-700 disabled:opacity-50'
 
 export default function Home() {
   const [title, setTitle] = useState('')
   const [bankInfo, setBankInfo] = useState('')
-  const [passphrase, setPassphrase] = useState('')
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem(KEY_STORAGE) ?? '')
   const [image, setImage] = useState<File | string | null>(null)
   const [urlText, setUrlText] = useState('')
   const [dragging, setDragging] = useState(false)
@@ -57,7 +58,7 @@ export default function Home() {
     setBusy(true)
     setError('')
     try {
-      setItems(await api.parseMenu(image, passphrase))
+      setItems(await api.parseMenu(image, apiKey))
     } catch (e) {
       setError(e instanceof Error ? e.message : '辨識失敗')
     } finally {
@@ -99,7 +100,7 @@ export default function Home() {
     <div className="space-y-5">
       <h1 className="text-xl font-bold">上傳今天的菜單</h1>
       <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-        目前是「試用版」：資料只存在這個瀏覽器，菜單辨識也是固定的範例品項，用來確認流程。
+        目前是「試用版」：訂單資料只存在這個瀏覽器，同事暫時看不到彼此的訂單。菜單辨識是真的，會呼叫 Claude。
       </p>
 
       <section className="space-y-2">
@@ -148,17 +149,51 @@ export default function Home() {
         <span className="text-sm font-medium">菜單標題</span>
         <input className={input} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="例：12/8 巷口便當" />
       </label>
-      <label className="block space-y-1">
-        <span className="text-sm font-medium">團隊通關密語（正式版用來防止他人濫用辨識）</span>
-        <input className={input} value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
-      </label>
+      <div className="space-y-1">
+        <label className="block space-y-1">
+          <span className="text-sm font-medium">Anthropic API 金鑰（用來辨識菜單）</span>
+          <input
+            className={input}
+            type="password"
+            autoComplete="off"
+            value={apiKey}
+            onChange={(e) => {
+              setApiKey(e.target.value)
+              localStorage.setItem(KEY_STORAGE, e.target.value.trim())
+            }}
+            placeholder="sk-ant-..."
+          />
+        </label>
+        <p className="text-xs text-stone-500">
+          金鑰只存在你這個瀏覽器，不會放在網站或程式碼裡；辨識費用算在你的帳號。同事點餐不需要金鑰。
+          {' '}
+          <a className="underline" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">
+            到哪裡取得金鑰
+          </a>
+          {apiKey && (
+            <>
+              {' ｜ '}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => {
+                  setApiKey('')
+                  localStorage.removeItem(KEY_STORAGE)
+                }}
+              >
+                清除金鑰
+              </button>
+            </>
+          )}
+        </p>
+      </div>
       <label className="block space-y-1">
         <span className="text-sm font-medium">銀行轉帳資訊（選填）</span>
         <input className={input} value={bankInfo} onChange={(e) => setBankInfo(e.target.value)} placeholder="例：000 銀行 1234-5678-9012" />
       </label>
       {!items && (
         <button className={btn} disabled={!image || busy} onClick={parse}>
-          {busy ? '辨識中…' : '辨識菜單'}
+          {busy ? '辨識中…（約 10～30 秒）' : '辨識菜單'}
         </button>
       )}
 
@@ -196,6 +231,11 @@ export default function Home() {
       )}
 
       {error && <p className="text-red-600">{error}</p>}
+      {error && !items && image && (
+        <button className="text-sm underline" onClick={() => setItems([{ name: '', price: 0 }])}>
+          改用手動輸入品項
+        </button>
+      )}
     </div>
   )
 }
