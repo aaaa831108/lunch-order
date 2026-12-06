@@ -63,7 +63,7 @@ export default function OrderPage() {
     <div className="space-y-5 pb-24">
       <h1 className="text-xl font-bold">{menu.title}</h1>
       {closed && <p className="rounded-lg bg-red-50 p-3 text-red-700">已截止點餐。</p>}
-      <img src={menu.imageUrl} alt="菜單" className="w-full rounded-lg border" />
+      {menu.imageUrl && <img src={menu.imageUrl} alt="菜單" className="w-full rounded-lg border" />}
 
       <label className="block space-y-1">
         <span className="text-sm font-medium">訂購人</span>

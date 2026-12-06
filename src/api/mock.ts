@@ -32,16 +32,13 @@ async function toDataUrl(file: File, maxSide = 1400): Promise<string> {
 const stripToken = ({ adminToken: _t, ...menu }: Menu & { adminToken: string }): Menu => menu
 
 export const mockApi: LunchApi = {
-  // 辨識程式（含 Claude SDK）按下「辨識菜單」時才載入，同事開點餐頁不必下載
-  parseMenu: async (image, apiKey) => (await import('../ai/recognize')).recognizeMenu(image, apiKey),
-
   async createMenu({ title, image, bankInfo, items }) {
     const db = load()
     const adminToken = uid()
     const menu = {
       id: uid(),
       title,
-      imageUrl: typeof image === 'string' ? image : await toDataUrl(image),
+      imageUrl: image === null ? '' : typeof image === 'string' ? image : await toDataUrl(image),
       bankInfo,
       status: 'open' as const,
       createdAt: new Date().toISOString(),

@@ -4,8 +4,8 @@
 
 ## 目前狀態：試用版
 - 訂單資料只存在各人瀏覽器的 localStorage，同事之間不會共用（之後接 Supabase）。
-- 菜單辨識在瀏覽器直接呼叫 Claude（`claude-sonnet-5-5`，`src/ai/recognize.ts`）。
-- 發起人在首頁貼上自己的 Anthropic API 金鑰，金鑰只存在自己的瀏覽器，不在程式碼或 repo 裡；同事點餐不需要金鑰。
+- 不串任何 AI API。發起人自己辨識菜單（claude.ai、手機原況文字或手打），把「品名 價格」清單貼進網站，
+  由 `src/parseItems.ts` 拆成品項；給 claude.ai 用的提示詞在 `src/claudePrompt.ts`。
 
 ## 開發
 ```bash
@@ -13,6 +13,7 @@ npm install
 npm run dev     # 開發伺服器
 npm run build   # 型別檢查 + 建置到 dist/
 npm run lint
+npm test        # 品項清單解析的單元測試
 ```
 
 資料存取集中在 `src/api/`（介面 `types.ts`，目前實作 `mock.ts`），接 Supabase 時只需新增實作並在 `src/api/index.ts` 切換。
